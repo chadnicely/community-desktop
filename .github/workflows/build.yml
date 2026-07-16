@@ -1,0 +1,43 @@
+name: build-desktop
+
+# Push a version tag (e.g. v1.0.0) — or run manually — to build all three
+# platforms and publish the installers to a GitHub Release (which also serves as
+# the auto-update feed).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --win
+          - os: macos-latest
+            args: --mac
+          - os: ubuntu-latest
+            args: --linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build & publish installer
+        run: npx electron-builder ${{ matrix.args }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No code-signing certs yet → build UNSIGNED test installers instead of
+          # failing. (Remove these once signing certs are configured.)
+          CSC_IDENTITY_AUTO_DISCOVERY: false

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Download Nicely Community</title>
+    <style>
+      :root { --accent: #2e7bf0; --ink: #1f2a44; --muted: #64748b; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: var(--ink); background: #f5f7fb;
+        min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+      }
+      .card {
+        background: #fff; border-radius: 20px; box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+        max-width: 480px; width: 100%; padding: 36px 32px; text-align: center;
+      }
+      h1 { font-size: 24px; margin: 0 0 6px; }
+      .sub { color: var(--muted); font-size: 15px; margin: 0 0 26px; }
+      .primary {
+        display: inline-flex; align-items: center; gap: 10px;
+        border: 0; border-radius: 12px; padding: 15px 26px;
+        font-size: 17px; font-weight: 700; color: #fff; background: var(--accent);
+        text-decoration: none; cursor: pointer;
+      }
+      .primary:hover { filter: brightness(0.95); }
+      .primary[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
+      .detected { font-size: 13px; color: var(--muted); margin-top: 12px; min-height: 18px; }
+      .others { margin-top: 26px; border-top: 1px solid #eef1f6; padding-top: 20px; text-align: left; }
+      .others h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 12px; }
+      .row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; font-size: 14px; }
+      .row a { color: var(--accent); text-decoration: none; font-weight: 600; }
+      .row a:hover { text-decoration: underline; }
+      .row .plat { color: var(--ink); }
+      .row .plat small { display: block; color: var(--muted); font-weight: 400; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Nicely Community for Desktop</h1>
+      <p class="sub">Install the app on your computer. It stays up to date automatically.</p>
+      <a class="primary" id="primary" aria-disabled="true" href="#">Loading…</a>
+      <div class="detected" id="detected"></div>
+
+      <div class="others">
+        <h2>All downloads</h2>
+        <div id="list">Fetching the latest version…</div>
+      </div>
+    </div>
+
+    <script>
+      const REPO = 'chadnicely/community-desktop';
+      const ua = navigator.userAgent;
+      const os =
+        /Windows/i.test(ua) ? 'windows' :
+        /Mac/i.test(ua) ? 'mac' :
+        /Linux|X11/i.test(ua) ? 'linux' : 'unknown';
+
+      // Which release asset matches each platform.
+      const match = {
+        windows: (n) => /\.exe$/i.test(n),
+        mac: (n) => /\.dmg$/i.test(n),
+        linux: (n) => /\.AppImage$/i.test(n) || /\.deb$/i.test(n),
+      };
+      const label = {
+        windows: 'Windows (.exe installer)',
+        mac: 'macOS (.dmg — Intel & Apple Silicon)',
+        linux: 'Linux (.AppImage / .deb)',
+      };
+
+      fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((rel) => {
+          const assets = (rel.assets || []).filter((a) => /\.(exe|dmg|AppImage|deb)$/i.test(a.name));
+          const primary = document.getElementById('primary');
+          const detected = document.getElementById('detected');
+
+          const mine = os !== 'unknown' && assets.find((a) => match[os](a.name));
+          if (mine) {
+            primary.textContent = 'Download for ' + (os === 'mac' ? 'macOS' : os[0].toUpperCase() + os.slice(1));
+            primary.href = mine.browser_download_url;
+            primary.setAttribute('aria-disabled', 'false');
+            detected.textContent = `${rel.tag_name} · ${mine.name}`;
+          } else {
+            primary.textContent = 'See all downloads below';
+            primary.setAttribute('aria-disabled', 'false');
+            primary.href = '#list';
+            detected.textContent = 'We couldn’t auto-detect your system — pick your file below.';
+          }
+
+          const list = document.getElementById('list');
+          if (!assets.length) { list.textContent = 'No installers published yet.'; return; }
+          list.innerHTML = assets
+            .map((a) => {
+              const plat = match.windows(a.name) ? label.windows
+                : match.mac(a.name) ? label.mac : label.linux;
+              return `<div class="row"><span class="plat">${plat}<small>${a.name}</small></span>` +
+                     `<a href="${a.browser_download_url}">Download</a></div>`;
+            })
+            .join('');
+        })
+        .catch(() => {
+          document.getElementById('list').textContent =
+            'Could not load downloads. Please try again shortly.';
+          const primary = document.getElementById('primary');
+          primary.textContent = 'Open releases page';
+          primary.href = `https://github.com/${REPO}/releases/latest`;
+          primary.setAttribute('aria-disabled', 'false');
+        });
+    </script>
+  </body>
+</html>
