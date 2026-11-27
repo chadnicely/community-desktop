@@ -1,7 +1,7 @@
 # Nicely Community — Desktop
 
 A thin Electron shell that loads the **live** Nicely Community web app
-(`https://community-web-ashen.vercel.app`). Web deploys appear here on next open —
+(`https://community.nicelycontrol.com`). Web deploys appear here on next open —
 no reinstall. The shell itself auto-updates from GitHub Releases.
 
 ## What it does

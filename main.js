@@ -9,7 +9,7 @@ const windowStateKeeper = require('electron-window-state');
 const { autoUpdater } = require('electron-updater');
 
 // The production web app we wrap. Single source of truth for web/phone/desktop.
-const APP_URL = 'https://community-web-ashen.vercel.app';
+const APP_URL = 'https://community.nicelycontrol.com';
 const APP_ORIGIN = new URL(APP_URL).origin;
 
 app.setName('Nicely Community');
